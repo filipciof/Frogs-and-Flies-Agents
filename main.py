@@ -2,6 +2,7 @@ import pygame
 import random
 import math
 from src.frog import Frog
+from src.fly import Fly
 
 WIDTH = 640
 HEIGHT = 480
@@ -71,21 +72,10 @@ fly_end_x = WIDTH
 fly_start_y = frog1.init_y - frog1.jump_height + frog1.height
 fly_end_y = grass_y - fly_height
 
-fly_start_y = frog1.init_y - frog1.jump_height + frog1.height
-fly_end_y = grass_y - fly_height
+flies: list[Fly] = []
 
-fly_amplitude = random.uniform(15, (fly_end_y - fly_start_y) / 2)
-
-fly_center_y = random.uniform(
-    fly_start_y + fly_amplitude,
-    fly_end_y - fly_amplitude
-)
-
-fly_phase = random.uniform(0, 2 * math.pi)
-fly_frequency = random.uniform(1, 3)
-
-fly_t = 0
-fly_duration = 5
+fly_spawn_t = 0
+fly_spawn_interval = random.uniform(2, 5)
 
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -119,30 +109,25 @@ while running:
     for frog in frogs:
         frog.update(dt)
 
-    fly_t = min(fly_t + dt / fly_duration, 1)
-    fly_x = fly_start_x + (fly_end_x - fly_start_x) * fly_t
-    fly_y = sinusoidal(
-        fly_t,
-        fly_center_y,
-        fly_amplitude,
-        fly_frequency,
-        fly_phase
-    )
+    fly_spawn_t += dt
 
-    if fly_t >= 1:
-        fly_t = 0
+    if fly_spawn_t >= fly_spawn_interval:
+        start_x, end_x = random.choice([
+            (fly_start_x, fly_end_x),
+            (fly_end_x, fly_start_x)
+        ])
 
-        fly_amplitude = random.uniform(
-            15, (fly_end_y - fly_start_y) / 2
+        flies.append(
+            Fly(start_x, end_x, fly_start_y, fly_end_y)
         )
 
-        fly_center_y = random.uniform(
-            fly_start_y + fly_amplitude,
-            fly_end_y - fly_amplitude
-        )
+        fly_spawn_t = 0
+        fly_spawn_interval = random.uniform(2, 5)
 
-        fly_phase = random.uniform(0, 2 * math.pi)
-        fly_frequency = random.uniform(1, 3)
+    for fly in flies:
+        fly.update(dt)
+
+    flies = [fly for fly in flies if fly.is_alive]
 
     # 3. Draw the frame
     screen.fill(COLORS["sky"])
@@ -154,7 +139,8 @@ while running:
     pygame.draw.ellipse(screen, COLORS["grass"], (left_lily_x, lily_y, lily_width, lily_height))
     pygame.draw.ellipse(screen, COLORS["grass"], (right_lily_x, lily_y, lily_width, lily_height))
 
-    pygame.draw.rect(screen, (0, 0, 0), (fly_x, fly_y, fly_width, fly_height))
+    for fly in flies:
+        fly.draw(screen)
 
     for frog in frogs:
         frog.draw(screen)

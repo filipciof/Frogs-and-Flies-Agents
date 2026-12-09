@@ -22,7 +22,12 @@ class Fly:
         self.frequency = random.uniform(1, 3)
 
         self.t = 0
-        self.duration = 5
+        self.duration = random.uniform(3, 7)
+
+        self.x = self.start_x
+        self.y = self.sinusoidal()
+
+        self.is_alive = True
 
     def draw(self, screen):
         pygame.draw.rect(screen, (0, 0, 0), (self.x, self.y, self.width, self.height))
@@ -38,16 +43,4 @@ class Fly:
         self.y = self.sinusoidal()
 
         if self.t >= 1:
-            self.t = 0
-    
-            self.amplitude = random.uniform(
-                15, (self.end_y - self.start_y) / 2
-            )
-    
-            self.center_y = random.uniform(
-                self.start_y + self.amplitude,
-                self.end_y - self.amplitude
-            )
-    
-            self.phase = random.uniform(0, 2 * math.pi)
-            self.frequency = random.uniform(1, 3)
+            self.is_alive = False
