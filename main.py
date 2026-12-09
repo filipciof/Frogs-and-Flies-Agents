@@ -1,11 +1,10 @@
 import pygame
+import random
+import math
 from src.frog import Frog
 
 WIDTH = 640
 HEIGHT = 480
-
-jump_height = 300
-jump_duration = 1
 
 # Score bar
 score_bar_x = 0
@@ -50,7 +49,6 @@ COLORS = {
     "sky": (96, 255, 255),
     "frog1": (66, 223, 66),
     "frog2": (223, 96, 223),
-    "tongue": (159, 158, 158),
 }
 
 frog1 = Frog(left_frog1_x, right_frog1_x, init_frog_y, COLORS["frog1"])
@@ -58,9 +56,36 @@ frog2 = Frog(left_frog2_x, right_frog2_x, init_frog_y, COLORS["frog2"])
 frogs = [frog1, frog2]
 
 
-def get_jump_position(t):
-    return init_frog_y - 4 * jump_height * t * (1 - t)
+def sinusoidal(t, center, amplitude, frequency, phase):
+    return center + amplitude * math.sin(
+        2 * math.pi * frequency * t + phase
+    )
 
+
+fly_width = 10
+fly_height = 10
+
+fly_start_x = -fly_width
+fly_end_x = WIDTH
+
+fly_start_y = frog1.init_y - frog1.jump_height + frog1.height
+fly_end_y = grass_y - fly_height
+
+fly_start_y = frog1.init_y - frog1.jump_height + frog1.height
+fly_end_y = grass_y - fly_height
+
+fly_amplitude = random.uniform(15, (fly_end_y - fly_start_y) / 2)
+
+fly_center_y = random.uniform(
+    fly_start_y + fly_amplitude,
+    fly_end_y - fly_amplitude
+)
+
+fly_phase = random.uniform(0, 2 * math.pi)
+fly_frequency = random.uniform(1, 3)
+
+fly_t = 0
+fly_duration = 5
 
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -94,6 +119,31 @@ while running:
     for frog in frogs:
         frog.update(dt)
 
+    fly_t = min(fly_t + dt / fly_duration, 1)
+    fly_x = fly_start_x + (fly_end_x - fly_start_x) * fly_t
+    fly_y = sinusoidal(
+        fly_t,
+        fly_center_y,
+        fly_amplitude,
+        fly_frequency,
+        fly_phase
+    )
+
+    if fly_t >= 1:
+        fly_t = 0
+
+        fly_amplitude = random.uniform(
+            15, (fly_end_y - fly_start_y) / 2
+        )
+
+        fly_center_y = random.uniform(
+            fly_start_y + fly_amplitude,
+            fly_end_y - fly_amplitude
+        )
+
+        fly_phase = random.uniform(0, 2 * math.pi)
+        fly_frequency = random.uniform(1, 3)
+
     # 3. Draw the frame
     screen.fill(COLORS["sky"])
 
@@ -103,6 +153,8 @@ while running:
 
     pygame.draw.ellipse(screen, COLORS["grass"], (left_lily_x, lily_y, lily_width, lily_height))
     pygame.draw.ellipse(screen, COLORS["grass"], (right_lily_x, lily_y, lily_width, lily_height))
+
+    pygame.draw.rect(screen, (0, 0, 0), (fly_x, fly_y, fly_width, fly_height))
 
     for frog in frogs:
         frog.draw(screen)
