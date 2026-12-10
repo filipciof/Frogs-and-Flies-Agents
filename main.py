@@ -6,12 +6,6 @@ from src.fly import Fly
 WIDTH = 640
 HEIGHT = 480
 
-# Score bar
-score_bar_x = 0
-score_bar_y = 0
-score_bar_width = WIDTH
-score_bar_height = 30
-
 # Water
 water_x = 0
 water_y = (1 - 0.4) * HEIGHT
@@ -44,12 +38,20 @@ right_frog2_x = right_lily_x + (lily_width - frog_width) / 2 + frog_width * 0.5 
 init_frog_y = lily_y + (lily_height - frog_height) / 2
 
 COLORS = {
-    "grass": (159, 255, 159),
-    "water": (66, 66, 223),
-    "sky": (96, 255, 255),
-    "frog1": (66, 223, 66),
-    "frog2": (223, 96, 223),
+    "grass": (92, 156, 92),
+    "water": (48, 32, 152),
+    "frog1": (108, 108, 108),
+    "frog2": (152, 52, 24)
 }
+
+SKY_COLORS = [
+    (124, 156, 220),
+    (80, 112, 188),
+    (56, 84, 168),
+    (28, 56, 144),
+    (0, 24, 124),
+    (0, 0, 0),
+]
 
 frog1 = Frog(left_frog1_x, right_frog1_x, init_frog_y, COLORS["frog1"])
 frog2 = Frog(left_frog2_x, right_frog2_x, init_frog_y, COLORS["frog2"])
@@ -82,7 +84,7 @@ score_font = pygame.font.Font(None, score_font_size)
 
 left_score_x = WIDTH * 0.25
 right_score_x = WIDTH * 0.75
-score_y = score_bar_y + score_bar_height / 2
+score_y = 15
 
 running = True
 
@@ -142,7 +144,7 @@ while running:
     flies = [fly for fly in flies if fly.is_alive]
 
     # 3. Draw the frame
-    screen.fill(COLORS["sky"])
+    screen.fill(SKY_COLORS[0])
 
     pygame.draw.rect(screen, COLORS["water"], (water_x, water_y, water_width, water_height))
     pygame.draw.rect(screen, COLORS["grass"], (grass_x, grass_y, grass_width, grass_height))
@@ -155,8 +157,6 @@ while running:
 
     for frog in frogs:
         frog.draw(screen)
-
-    pygame.draw.rect(screen, (0, 0, 0), (score_bar_x, score_bar_y, score_bar_width, score_bar_height))
 
     score1_text = score_font.render(f"{scores[frog1]:03d}", True, frog1.color)
     score2_text = score_font.render(f"{scores[frog2]:03d}", True, frog2.color)

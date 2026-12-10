@@ -35,7 +35,6 @@ class Frog:
         self.tongue_max_length = 25
         self.tongue_length = 0
         self.tongue_width = 4
-        self.tongue_color = (159, 158, 158)
 
     @property
     def hitbox(self):
@@ -75,7 +74,7 @@ class Frog:
         tongue = self.tongue_hitbox
 
         if tongue is not None:
-            pygame.draw.rect(screen, self.tongue_color, tongue)
+            pygame.draw.rect(screen, self.color, tongue)
 
     def get_jump_position(self):
         return self.init_y - 4 * self.jump_height * self.jump_t * (1 - self.jump_t)
