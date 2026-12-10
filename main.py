@@ -6,6 +6,12 @@ from src.fly import Fly
 WIDTH = 640
 HEIGHT = 480
 
+# Score bar
+score_bar_x = 0
+score_bar_y = 0
+score_bar_width = WIDTH
+score_bar_height = 30
+
 # Water
 water_x = 0
 water_y = (1 - 0.4) * HEIGHT
@@ -38,21 +44,28 @@ right_frog2_x = right_lily_x + (lily_width - frog_width) / 2 + frog_width * 0.5 
 init_frog_y = lily_y + (lily_height - frog_height) / 2
 
 COLORS = {
-    "grass": (92, 156, 92),
-    "water": (48, 32, 152),
-    "frog1": (108, 108, 108),
-    "frog2": (152, 52, 24)
+    "grass": (48, 96, 64),
+    "water": (24, 48, 112),
+    "sky": (128, 172, 216),
+    "frog1": (190, 238, 76),
+    "frog2": (255, 112, 91),
 }
 
 SKY_COLORS = [
-    (124, 156, 220),
-    (80, 112, 188),
-    (56, 84, 168),
-    (28, 56, 144),
-    (0, 24, 124),
-    (0, 0, 0),
+    (128, 172, 216),
+    (100, 140, 192),
+    (76, 108, 160),
+    (52, 76, 128),
+    (32, 44, 88),
+    (16, 20, 40),
 ]
 
+# Day-night cycle
+sky_t = 0
+sky_interval = 28
+sky_index = 0
+
+# Frogs
 frog1 = Frog(left_frog1_x, right_frog1_x, init_frog_y, COLORS["frog1"])
 frog2 = Frog(left_frog2_x, right_frog2_x, init_frog_y, COLORS["frog2"])
 frogs = [frog1, frog2]
@@ -84,7 +97,7 @@ score_font = pygame.font.Font(None, score_font_size)
 
 left_score_x = WIDTH * 0.25
 right_score_x = WIDTH * 0.75
-score_y = 15
+score_y = score_bar_y + score_bar_height / 2
 
 running = True
 
@@ -143,8 +156,17 @@ while running:
 
     flies = [fly for fly in flies if fly.is_alive]
 
+    sky_t += dt
+
+    if sky_t >= sky_interval:
+        sky_t -= sky_interval
+        sky_index += 1
+
+        if sky_index >= len(SKY_COLORS):
+            break
+
     # 3. Draw the frame
-    screen.fill(SKY_COLORS[0])
+    screen.fill(SKY_COLORS[sky_index])
 
     pygame.draw.rect(screen, COLORS["water"], (water_x, water_y, water_width, water_height))
     pygame.draw.rect(screen, COLORS["grass"], (grass_x, grass_y, grass_width, grass_height))
@@ -157,6 +179,8 @@ while running:
 
     for frog in frogs:
         frog.draw(screen)
+
+    pygame.draw.rect(screen, (0, 0, 0), (score_bar_x, score_bar_y, score_bar_width, score_bar_height))
 
     score1_text = score_font.render(f"{scores[frog1]:03d}", True, frog1.color)
     score2_text = score_font.render(f"{scores[frog2]:03d}", True, frog2.color)
@@ -172,5 +196,23 @@ while running:
     )
 
     pygame.display.flip()
+
+if running:
+    end_font = pygame.font.Font(None, 80)
+    end_text = end_font.render("The End", True, (255, 255, 255))
+
+    end_rect = end_text.get_rect(
+        center=(WIDTH / 2, HEIGHT / 2)
+    )
+
+    screen.blit(end_text, end_rect)
+    pygame.display.flip()
+
+    while running:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+
+        clock.tick(60)
 
 pygame.quit()

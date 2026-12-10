@@ -12,7 +12,8 @@ class Fly:
         self.start_y = start_y
         self.end_y = end_y
 
-        self.color = (152, 52, 24)
+        self.color = (20, 20, 24)
+        self.outline_color = (232, 232, 232)
 
         self.amplitude = random.uniform(15, (self.end_y - self.start_y) / 2)
         self.center_y = random.uniform(
@@ -39,6 +40,7 @@ class Fly:
 
     def draw(self, screen):
         pygame.draw.rect(screen, self.color, self.hitbox)
+        pygame.draw.rect(screen, self.outline_color, self.hitbox, 1)
 
     def sinusoidal(self):
         return self.center_y + self.amplitude * math.sin(

@@ -24,6 +24,7 @@ class Frog:
         self.jump_duration = 1
 
         self.color = color
+        self.outline_color = (24, 24, 28)
 
         self.eye_width = 5
         self.eye_height = 5
@@ -44,22 +45,25 @@ class Frog:
 
     @property
     def tongue_hitbox(self):
-        if not self.is_tongue_out or self.tongue_length <= 0:
+        length = int(self.tongue_length)
+
+        if not self.is_tongue_out or length <= 0:
             return None
 
+        body = self.hitbox
+
         if self.side == LEFT:
-            x = self.x + self.width
+            x = body.right
         else:
-            x = self.x - self.tongue_length
+            x = body.left - length
 
-        y = self.y + self.height * 0.65
+        y = body.top + int(body.height * 0.65)
 
-        return pygame.Rect(
-            x, y, self.tongue_length, self.tongue_width
-        )
+        return pygame.Rect(x, y, length, self.tongue_width)
         
     def draw(self, screen):
         pygame.draw.rect(screen, self.color, self.hitbox)
+        pygame.draw.rect(screen, self.outline_color, self.hitbox, 1)
 
         if self.side == LEFT:
             x = self.x + self.width * 0.8 - self.eye_width
