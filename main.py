@@ -1,6 +1,5 @@
 import pygame
 import random
-import math
 from src.frog import Frog
 from src.fly import Fly
 
@@ -56,13 +55,7 @@ frog1 = Frog(left_frog1_x, right_frog1_x, init_frog_y, COLORS["frog1"])
 frog2 = Frog(left_frog2_x, right_frog2_x, init_frog_y, COLORS["frog2"])
 frogs = [frog1, frog2]
 
-
-def sinusoidal(t, center, amplitude, frequency, phase):
-    return center + amplitude * math.sin(
-        2 * math.pi * frequency * t + phase
-    )
-
-
+# Flies
 fly_width = 10
 fly_height = 10
 
@@ -80,6 +73,16 @@ fly_spawn_interval = random.uniform(2, 5)
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 clock = pygame.time.Clock()
+
+# Scoring
+scores = {frog1: 0, frog2: 0}
+
+score_font_size = 32
+score_font = pygame.font.Font(None, score_font_size)
+
+left_score_x = WIDTH * 0.25
+right_score_x = WIDTH * 0.75
+score_y = score_bar_y + score_bar_height / 2
 
 running = True
 
@@ -127,12 +130,20 @@ while running:
     for fly in flies:
         fly.update(dt)
 
+    for frog in frogs:
+        tongue = frog.tongue_hitbox
+
+        if tongue is not None:
+            for fly in flies:
+                if fly.is_alive and tongue.colliderect(fly.hitbox):
+                    fly.is_alive = False
+                    scores[frog] += 1
+
     flies = [fly for fly in flies if fly.is_alive]
 
     # 3. Draw the frame
     screen.fill(COLORS["sky"])
 
-    pygame.draw.rect(screen, (0, 0, 0), (score_bar_x, score_bar_y, score_bar_width, score_bar_height))
     pygame.draw.rect(screen, COLORS["water"], (water_x, water_y, water_width, water_height))
     pygame.draw.rect(screen, COLORS["grass"], (grass_x, grass_y, grass_width, grass_height))
 
@@ -144,6 +155,21 @@ while running:
 
     for frog in frogs:
         frog.draw(screen)
+
+    pygame.draw.rect(screen, (0, 0, 0), (score_bar_x, score_bar_y, score_bar_width, score_bar_height))
+
+    score1_text = score_font.render(f"{scores[frog1]:03d}", True, frog1.color)
+    score2_text = score_font.render(f"{scores[frog2]:03d}", True, frog2.color)
+    
+    screen.blit(
+        score1_text,
+        score1_text.get_rect(center=(left_score_x, score_y))
+    )
+
+    screen.blit(
+        score2_text,
+        score2_text.get_rect(center=(right_score_x, score_y))
+    )
 
     pygame.display.flip()
 

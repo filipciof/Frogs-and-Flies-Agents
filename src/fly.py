@@ -29,8 +29,14 @@ class Fly:
 
         self.is_alive = True
 
+    @property
+    def hitbox(self):
+        return pygame.Rect(
+            self.x, self.y, self.width, self.height
+        )
+
     def draw(self, screen):
-        pygame.draw.rect(screen, (0, 0, 0), (self.x, self.y, self.width, self.height))
+        pygame.draw.rect(screen, (0, 0, 0), self.hitbox)
 
     def sinusoidal(self):
         return self.center_y + self.amplitude * math.sin(

@@ -37,8 +37,30 @@ class Frog:
         self.tongue_width = 4
         self.tongue_color = (159, 158, 158)
 
+    @property
+    def hitbox(self):
+        return pygame.Rect(
+            self.x, self.y, self.width, self.height
+        )
+
+    @property
+    def tongue_hitbox(self):
+        if not self.is_tongue_out or self.tongue_length <= 0:
+            return None
+
+        if self.side == LEFT:
+            x = self.x + self.width
+        else:
+            x = self.x - self.tongue_length
+
+        y = self.y + self.height * 0.65
+
+        return pygame.Rect(
+            x, y, self.tongue_length, self.tongue_width
+        )
+        
     def draw(self, screen):
-        pygame.draw.rect(screen, self.color, (self.x, self.y, self.width, self.height))
+        pygame.draw.rect(screen, self.color, self.hitbox)
 
         if self.side == LEFT:
             x = self.x + self.width * 0.8 - self.eye_width
@@ -50,19 +72,10 @@ class Frog:
 
         pygame.draw.rect(screen, (0, 0, 0), (x, y, self.eye_width, self.eye_height))
 
-        if self.is_tongue_out:
-            if self.side == LEFT:
-                x = self.x + self.width
-            else:
-                x = self.x - self.tongue_length
+        tongue = self.tongue_hitbox
 
-            y = self.y + self.height * 0.65
-
-            pygame.draw.rect(
-                screen,
-                self.tongue_color,
-                (x, y, self.tongue_length, self.tongue_width)
-            )
+        if tongue is not None:
+            pygame.draw.rect(screen, self.tongue_color, tongue)
 
     def get_jump_position(self):
         return self.init_y - 4 * self.jump_height * self.jump_t * (1 - self.jump_t)
