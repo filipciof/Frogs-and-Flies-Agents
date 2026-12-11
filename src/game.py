@@ -24,6 +24,11 @@ SKY_COLORS = [
     (16, 20, 40),
 ]
 
+# Actions
+WAIT = 0
+JUMP = 1
+TONGUE = 2
+
 class Game:
     def __init__(self):
         # Score bar
@@ -93,6 +98,120 @@ class Game:
         self.left_score_x = WIDTH * 0.25
         self.right_score_x = WIDTH * 0.75
         self.score_y = self.score_bar_y + self.score_bar_height / 2
+
+        self.game_over = False
+
+    def get_state(self):
+        return {
+            "frogs": [
+                {
+                    "x": frog.x,
+                    "y": frog.y,
+                    "side": frog.side,
+                    "is_jumping": frog.is_jumping,
+                    "jump_t": frog.jump_t,
+                    "is_tongue_out": frog.is_tongue_out,
+                    "tongue_t": frog.tongue_t,
+                }
+                for frog in self.frogs
+            ],
+            "flies": [
+                {
+                    "x": fly.x,
+                    "y": fly.y,
+                    "vx": (fly.end_x - fly.start_x) / fly.duration,
+                }
+                for fly in self.flies
+            ],
+        }
+
+    def step(self, actions, dt=1 / 60):
+        rewards = [0, 0]
+
+        for frog, action in zip(self.frogs, actions):
+            if action == JUMP and not frog.is_jumping:
+                frog.is_jumping = True
+                frog.jump_t = 0
+
+            if action == TONGUE and not frog.is_tongue_out:
+                frog.is_tongue_out = True
+                frog.tongue_t = 0
+
+        for frog in self.frogs:
+            frog.update(dt)
+    
+        self.fly_spawn_t += dt
+    
+        if self.fly_spawn_t >= self.fly_spawn_interval:
+            start_x, end_x = random.choice([
+                (self.fly_start_x, self.fly_end_x),
+                (self.fly_end_x, self.fly_start_x)
+            ])
+    
+            self.flies.append(
+                Fly(start_x, end_x, self.fly_start_y, self.fly_end_y)
+            )
+    
+            self.fly_spawn_t = 0
+            self.fly_spawn_interval = random.uniform(2, 5)
+    
+        for fly in self.flies:
+            fly.update(dt)
+    
+        for i, frog in enumerate(self.frogs):
+            tongue = frog.tongue_hitbox
+    
+            if tongue is not None:
+                for fly in self.flies:
+                    if fly.is_alive and tongue.colliderect(fly.hitbox):
+                        fly.is_alive = False
+                        self.scores[frog] += 1
+                        rewards[i] += 1
+    
+        self.flies = [fly for fly in self.flies if fly.is_alive]
+    
+        self.sky_t += dt
+    
+        if self.sky_t >= self.sky_interval:
+            self.sky_t -= self.sky_interval
+            self.sky_index += 1
+    
+            if self.sky_index >= len(SKY_COLORS):
+                self.game_over = True
+        
+        return self.get_state(), rewards, self.game_over
+
+    def draw(self):
+        self.screen.fill(SKY_COLORS[self.sky_index])
+    
+        pygame.draw.rect(self.screen, COLORS["water"], (self.water_x, self.water_y, self.water_width, self.water_height))
+        pygame.draw.rect(self.screen, COLORS["grass"], (self.grass_x, self.grass_y, self.grass_width, self.grass_height))
+    
+        pygame.draw.ellipse(self.screen, COLORS["grass"], (self.left_lily_x, self.lily_y, self.lily_width, self.lily_height))
+        pygame.draw.ellipse(self.screen, COLORS["grass"], (self.right_lily_x, self.lily_y, self.lily_width, self.lily_height))
+    
+        for fly in self.flies:
+            fly.draw(self.screen)
+    
+        for frog in self.frogs:
+            frog.draw(self.screen)
+    
+        pygame.draw.rect(self.screen, (0, 0, 0), (self.score_bar_x, self.score_bar_y, self.score_bar_width, self.score_bar_height))
+    
+        score1_text = self.score_font.render(f"{self.scores[self.frog1]:03d}", True, self.frog1.color)
+        score2_text = self.score_font.render(f"{self.scores[self.frog2]:03d}", True, self.frog2.color)
+        
+        self.screen.blit(
+            score1_text,
+            score1_text.get_rect(center=(self.left_score_x, self.score_y))
+        )
+    
+        self.screen.blit(
+            score2_text,
+            score2_text.get_rect(center=(self.right_score_x, self.score_y))
+        )
+    
+        pygame.display.flip()
 
     def game_loop(self):
         self.running = True
