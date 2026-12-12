@@ -213,106 +213,53 @@ class Game:
     
         pygame.display.flip()
 
-    def game_loop(self):
+    def game_loop(self, players=(None, None), frames_per_action=6):
         self.running = True
+        done = False
+        frame = 0
 
-        while self.running:
-            dt = self.clock.tick(60) / 1000
+        controls = {
+            pygame.K_LEFT: (0, JUMP),
+            pygame.K_SPACE: (0, TONGUE),
+            pygame.K_RIGHT: (1, JUMP),
+            pygame.K_DOWN: (1, TONGUE),
+        }
 
-            # 1. Handle events
+        while self.running and not done:
+            self.clock.tick(60)
+            actions = [WAIT, WAIT]
+
+            # Human players
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
-        
+
                 elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_LEFT and not self.frog1.is_jumping:
-                        self.frog1.is_jumping = True
-                        self.frog1.jump_t = 0
-                    elif event.key == pygame.K_RIGHT and not self.frog2.is_jumping:
-                        self.frog2.is_jumping = True
-                        self.frog2.jump_t = 0
-                    elif event.key == pygame.K_SPACE and not self.frog1.is_tongue_out:
-                        self.frog1.is_tongue_out = True
-                        self.frog1.tongue_t = 0
-                    elif event.key == pygame.K_DOWN and not self.frog2.is_tongue_out:
-                        self.frog2.is_tongue_out = True
-                        self.frog2.tongue_t = 0
+                    if event.key in controls:
+                        player_id, action = controls[event.key]
 
-            # 2. Update the game
-            for frog in self.frogs:
-                frog.update(dt)
-        
-            self.fly_spawn_t += dt
-        
-            if self.fly_spawn_t >= self.fly_spawn_interval:
-                start_x, end_x = random.choice([
-                    (self.fly_start_x, self.fly_end_x),
-                    (self.fly_end_x, self.fly_start_x)
-                ])
-        
-                self.flies.append(
-                    Fly(start_x, end_x, self.fly_start_y, self.fly_end_y)
-                )
-        
-                self.fly_spawn_t = 0
-                self.fly_spawn_interval = random.uniform(2, 5)
-        
-            for fly in self.flies:
-                fly.update(dt)
-        
-            for frog in self.frogs:
-                tongue = frog.tongue_hitbox
-        
-                if tongue is not None:
-                    for fly in self.flies:
-                        if fly.is_alive and tongue.colliderect(fly.hitbox):
-                            fly.is_alive = False
-                            self.scores[frog] += 1
-        
-            self.flies = [fly for fly in self.flies if fly.is_alive]
-        
-            self.sky_t += dt
-        
-            if self.sky_t >= self.sky_interval:
-                self.sky_t -= self.sky_interval
-                self.sky_index += 1
-        
-                if self.sky_index >= len(SKY_COLORS):
-                    break
+                        if players[player_id] is None:
+                            actions[player_id] = action
 
-            # 3. Draw the frame
-            self.screen.fill(SKY_COLORS[self.sky_index])
-        
-            pygame.draw.rect(self.screen, COLORS["water"], (self.water_x, self.water_y, self.water_width, self.water_height))
-            pygame.draw.rect(self.screen, COLORS["grass"], (self.grass_x, self.grass_y, self.grass_width, self.grass_height))
-        
-            pygame.draw.ellipse(self.screen, COLORS["grass"], (self.left_lily_x, self.lily_y, self.lily_width, self.lily_height))
-            pygame.draw.ellipse(self.screen, COLORS["grass"], (self.right_lily_x, self.lily_y, self.lily_width, self.lily_height))
-        
-            for fly in self.flies:
-                fly.draw(self.screen)
-        
-            for frog in self.frogs:
-                frog.draw(self.screen)
-        
-            pygame.draw.rect(self.screen, (0, 0, 0), (self.score_bar_x, self.score_bar_y, self.score_bar_width, self.score_bar_height))
-        
-            score1_text = self.score_font.render(f"{self.scores[self.frog1]:03d}", True, self.frog1.color)
-            score2_text = self.score_font.render(f"{self.scores[self.frog2]:03d}", True, self.frog2.color)
-            
-            self.screen.blit(
-                score1_text,
-                score1_text.get_rect(center=(self.left_score_x, self.score_y))
-            )
-        
-            self.screen.blit(
-                score2_text,
-                score2_text.get_rect(center=(self.right_score_x, self.score_y))
-            )
-        
-            pygame.display.flip()
+            if not self.running:
+                break
 
-    def run(self):
+            # Agents
+            if frame % frames_per_action == 0:
+                state = self.get_state()
+
+                for i, player in enumerate(players):
+                    if player is not None:
+                        actions[i] = player(state, i)
+
+            _, _, done = self.step(actions)
+
+            if not done:
+                self.draw()
+
+            frame += 1
+
+    def run(self, players=(None, None), frames_per_action=6):
         pygame.init()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         self.clock = pygame.time.Clock()
@@ -320,7 +267,7 @@ class Game:
         score_font_size = 32
         self.score_font = pygame.font.Font(None, score_font_size)
 
-        self.game_loop()
+        self.game_loop(players, frames_per_action)
 
         if self.running:
             end_font = pygame.font.Font(None, 80)
