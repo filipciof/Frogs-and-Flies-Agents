@@ -3,7 +3,9 @@ import random
 import math
 
 class Fly:
-    def __init__(self, start_x, end_x, start_y, end_y):
+    def __init__(self, rng: random.Random, start_x, end_x, start_y, end_y):
+        self.rng = rng
+
         self.width = 10
         self.height = 10
 
@@ -15,17 +17,17 @@ class Fly:
         self.color = (20, 20, 24)
         self.outline_color = (232, 232, 232)
 
-        self.amplitude = random.uniform(15, (self.end_y - self.start_y) / 2)
-        self.center_y = random.uniform(
+        self.amplitude = self.rng.uniform(15, (self.end_y - self.start_y) / 2)
+        self.center_y = self.rng.uniform(
             self.start_y + self.amplitude,
             self.end_y - self.amplitude
         )
 
-        self.phase = random.uniform(0, 2 * math.pi)
-        self.frequency = random.uniform(1, 3)
+        self.phase = self.rng.uniform(0, 2 * math.pi)
+        self.frequency = self.rng.uniform(1, 3)
 
         self.t = 0
-        self.duration = random.uniform(3, 7)
+        self.duration = self.rng.uniform(3, 7)
 
         self.x = self.start_x
         self.y = self.sinusoidal()

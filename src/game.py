@@ -30,7 +30,9 @@ JUMP = 1
 TONGUE = 2
 
 class Game:
-    def __init__(self):
+    def __init__(self, seed=None):
+        self.rng = random.Random(seed)
+
         # Score bar
         self.score_bar_x = 0
         self.score_bar_y = 0
@@ -91,7 +93,7 @@ class Game:
         self.flies: list[Fly] = []
 
         self.fly_spawn_t = 0
-        self.fly_spawn_interval = random.uniform(2, 5)
+        self.fly_spawn_interval = self.rng.uniform(2, 5)
 
         # Scoring
         self.scores = {self.frog1: 0, self.frog2: 0}
@@ -143,17 +145,17 @@ class Game:
         self.fly_spawn_t += dt
     
         if self.fly_spawn_t >= self.fly_spawn_interval:
-            start_x, end_x = random.choice([
+            start_x, end_x = self.rng.choice([
                 (self.fly_start_x, self.fly_end_x),
                 (self.fly_end_x, self.fly_start_x)
             ])
     
             self.flies.append(
-                Fly(start_x, end_x, self.fly_start_y, self.fly_end_y)
+                Fly(self.rng, start_x, end_x, self.fly_start_y, self.fly_end_y)
             )
     
             self.fly_spawn_t = 0
-            self.fly_spawn_interval = random.uniform(2, 5)
+            self.fly_spawn_interval = self.rng.uniform(2, 5)
     
         for fly in self.flies:
             fly.update(dt)
