@@ -1,3 +1,6 @@
+import numpy as np
+from .game import WIDTH, HEIGHT
+
 # Actions
 WAIT = 0
 JUMP = 1
@@ -59,6 +62,55 @@ def get_legal_actions_tabular(state):
         actions.append(JUMP)
 
     if tongue_phase == 0:
+        actions.append(TONGUE)
+
+    return actions
+
+
+def encode_network(state, player_id):
+    frog = state["frogs"][player_id]
+
+    features = [
+        frog["x"] / WIDTH,
+        frog["y"] / HEIGHT,
+        frog["side"],
+        frog["is_jumping"],
+        frog["jump_t"],
+        frog["is_tongue_out"],
+        frog["tongue_t"],
+    ]
+
+    flies = sorted(
+        state["flies"],
+        key=lambda fly: (
+            (fly["x"] - frog["x"]) ** 2 +
+            (fly["y"] - frog["y"]) ** 2
+        )
+    )[:3]
+
+    for fly in flies:
+        features.extend([
+            (fly["x"] - frog["x"]) / WIDTH,
+            (fly["y"] - frog["y"]) / HEIGHT,
+            fly["vx"] / WIDTH,
+            1,  # Fly exists
+        ])
+
+    for _ in range(3 - len(flies)):
+        features.extend([0, 0, 0, 0])
+
+    return np.array(features, dtype=np.float32)
+
+def get_legal_actions_network(state):
+    actions = [WAIT]
+
+    is_jumping = state[3]
+    is_tongue_out = state[5]
+
+    if not is_jumping:
+        actions.append(JUMP)
+
+    if not is_tongue_out:
         actions.append(TONGUE)
 
     return actions
