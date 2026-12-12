@@ -1,10 +1,6 @@
 import numpy as np
 from .game import WIDTH, HEIGHT
 
-# Actions
-WAIT = 0
-JUMP = 1
-TONGUE = 2
 
 def encode_tabular(state, player_id):
     frog = state["frogs"][player_id]
@@ -53,19 +49,6 @@ def encode_tabular(state, player_id):
         direction
     )
 
-def get_legal_actions_tabular(state):
-    _, jump_phase, tongue_phase, *_ = state
-
-    actions = [WAIT]
-
-    if jump_phase == 0:
-        actions.append(JUMP)
-
-    if tongue_phase == 0:
-        actions.append(TONGUE)
-
-    return actions
-
 
 def encode_network(state, player_id):
     frog = state["frogs"][player_id]
@@ -100,17 +83,3 @@ def encode_network(state, player_id):
         features.extend([0, 0, 0, 0])
 
     return np.array(features, dtype=np.float32)
-
-def get_legal_actions_network(state):
-    actions = [WAIT]
-
-    is_jumping = state[3]
-    is_tongue_out = state[5]
-
-    if not is_jumping:
-        actions.append(JUMP)
-
-    if not is_tongue_out:
-        actions.append(TONGUE)
-
-    return actions
