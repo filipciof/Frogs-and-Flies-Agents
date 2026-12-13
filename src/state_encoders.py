@@ -1,4 +1,5 @@
 import numpy as np
+import math
 from .game import WIDTH, HEIGHT
 
 
@@ -83,3 +84,65 @@ def encode_network(state, player_id):
         features.extend([0, 0, 0, 0])
 
     return np.array(features, dtype=np.float32)
+
+N_TILINGS = 8
+TILES_PER_TILING = 8192
+TILE_FEATURE_SIZE = N_TILINGS * TILES_PER_TILING
+
+
+def encode_tiles(state, player_id):
+    frog = state["frogs"][player_id]
+
+    fly = min(
+        state["flies"],
+        key=lambda f: (
+            (f["x"] - frog["x"]) ** 2
+            + (f["y"] - frog["y"]) ** 2
+        ),
+        default=None
+    )
+
+    tiles = []
+
+    for i in range(N_TILINGS):
+        offset = i / N_TILINGS
+
+        jump_bin = (
+            math.floor(frog["jump_t"] / 0.25 + offset)
+            if frog["is_jumping"] else -1
+        )
+
+        tongue_bin = (
+            math.floor(frog["tongue_t"] / 0.1 + offset)
+            if frog["is_tongue_out"] else -1
+        )
+
+        if fly is not None:
+            dx = fly["x"] - frog["x"]
+            dy = fly["y"] - frog["y"]
+
+            dx_bin = math.floor(dx / 25 + offset)
+            dy_bin = math.floor(dy / 25 + (3 * offset) % 1)
+
+            direction = 1 if fly["vx"] > 0 else -1
+        else:
+            dx_bin = dy_bin = direction = 0
+
+        tile = (
+            player_id,
+            frog["side"],
+            jump_bin,
+            tongue_bin,
+            dx_bin,
+            dy_bin,
+            direction
+        )
+
+        index = (
+            i * TILES_PER_TILING
+            + hash(tile) % TILES_PER_TILING
+        )
+
+        tiles.append(index)
+
+    return np.array(tiles, dtype=np.int64)

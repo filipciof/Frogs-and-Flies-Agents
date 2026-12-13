@@ -62,4 +62,21 @@ class LinearQLearningAgent:
     def turn_off_learning(self):
         self.epsilon = 0
         self.alpha = 0
+
+class TileQLearningAgent(LinearQLearningAgent):
+
+    def get_qvalue(self, state, action):
+        return self.weights[action, state].sum()
+
+    def update(self, state, action, reward, next_state, done=False):
+        target = reward
+
+        if not done:
+            target += self.discount * self.get_value(next_state)
+
+        delta = target - self.get_qvalue(state, action)
+
+        learning_rate = self.alpha / len(state)
+
+        self.weights[action, state] += learning_rate * delta
         
